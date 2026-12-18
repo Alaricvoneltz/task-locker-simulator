@@ -1,214 +1,120 @@
-const STORAGE_KEY = "task-helper-url-items-v3";
-const TIMER_KEY = "task-helper-reminder-end-v1";
-const form = document.querySelector("#task-form");
-const nameInput = document.querySelector("#task-input");
-const urlInput = document.querySelector("#url-input");
-const tasksEl = document.querySelector("#tasks");
-const emptyEl = document.querySelector("#empty");
-const progressFill = document.querySelector("#progress-fill");
-const progressLabel = document.querySelector("#progress-label");
-const progressPercent = document.querySelector("#progress-percent");
-const statusEl = document.querySelector("#status");
-const clearDone = document.querySelector("#clear-done");
-const openNextButton = document.querySelector("#open-next");
-const timerButton = document.querySelector("#start-global-timer");
-const timerPanel = document.querySelector("#timer-panel");
-const timerCount = document.querySelector("#timer-count");
-const cancelTimerButton = document.querySelector("#cancel-timer");
-
-let tasks = loadTasks();
-let timerInterval = null;
-
-function isHttpUrl(value) {
-  try { const url = new URL(value); return url.protocol === "https:" || url.protocol === "http:"; }
-  catch { return false; }
+"use strict";
+const $ = (s) => document.querySelector(s);
+const sourceEl=$("#source"), outputEl=$("#output"), statusEl=$("#status");
+const minifyEl=$("#minify"), stringsEl=$("#strings"), runBtn=$("#run");
+let hasOutput=false;
+const example=`-- Contoh Luau sederhana
+local Players = game:GetService("Players")
+local greeting = "Halo, Roblox!"
+local function welcome(player: Player)
+    print(greeting .. " " .. player.Name)
+end
+Players.PlayerAdded:Connect(welcome)`;
+function stats(){
+ const value=sourceEl.value;
+ $("#input-stats").textContent=value.length.toLocaleString("id-ID")+" karakter · "+(value?value.split("\n").length:0)+" baris";
 }
-
-function loadTasks() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY) ??
-      localStorage.getItem("task-helper-url-items-v2") ??
-      localStorage.getItem("task-helper-url-items-v1") ?? "[]";
-    const data = JSON.parse(raw);
-    return Array.isArray(data) ? data.filter(t =>
-      t && typeof t.id === "string" && typeof t.name === "string" &&
-      typeof t.url === "string" && typeof t.done === "boolean" && isHttpUrl(t.url)
-    ) : [];
-  } catch { return []; }
-}
-
-function save() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); return true; }
-  catch { setStatus("Penyimpanan browser gagal. Pastikan ruang penyimpanan tersedia."); return false; }
-}
-
-function setStatus(message) { statusEl.textContent = message; }
-function makeId() { return globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2); }
-
-function makeButton(label, className, action) {
-  const button = document.createElement("button");
-  button.type = "button";
-  button.className = className;
-  button.textContent = label;
-  button.addEventListener("click", action);
-  return button;
-}
-
-function render() {
-  tasksEl.replaceChildren();
-  emptyEl.hidden = tasks.length > 0;
-  clearDone.disabled = !tasks.some(t => t.done);
-  openNextButton.disabled = !tasks.some(t => !t.done);
-
-  tasks.forEach(task => {
-    const item = document.createElement("article");
-    item.className = "task" + (task.done ? " done" : "");
-    const copy = document.createElement("div");
-    copy.className = "task-copy";
-    const title = document.createElement("span");
-    title.className = "task-title";
-    title.textContent = task.name;
-    const url = document.createElement("span");
-    url.className = "task-url";
-    url.textContent = task.url;
-    const meta = document.createElement("span");
-    meta.className = "task-meta";
-    meta.textContent = task.done ? "Selesai — dikonfirmasi oleh kamu" : "Menunggu dikerjakan";
-    copy.append(title, url, meta);
-
-    const actions = document.createElement("div");
-    actions.className = "task-actions";
-    actions.append(makeButton("Buka", "small-btn", () => openTask(task)));
-    if (!task.done) {
-      actions.append(makeButton("Selesai", "small-btn complete", () => completeTask(task.id)));
-    } else {
-      actions.append(makeButton("Hapus", "small-btn", () => removeTask(task.id)));
-    }
-    item.append(copy, actions);
-    tasksEl.append(item);
-  });
-
-  const done = tasks.filter(t => t.done).length;
-  const percent = tasks.length ? Math.round(done / tasks.length * 100) : 0;
-  progressFill.style.width = percent + "%";
-  progressLabel.textContent = done + " dari " + tasks.length + " selesai";
-  progressPercent.textContent = percent + "%";
-}
-
-function openTask(task) {
-  // Called directly from a tap so Chrome can associate the new tab with user action.
-  // Do not pass "noopener" to window.open here: browsers may then return null
-  // even when the new tab was opened successfully.
-  let tab = null;
-  try {
-    tab = window.open(task.url, "_blank");
-  } catch {
-    setStatus("Chrome tidak mengizinkan tab baru. Coba buka tautan secara langsung.");
-    return;
+function lex(code){
+ const out=[];let i=0;
+ const isWord=c=>!!c&&/[A-Za-z0-9_]/.test(c);
+ while(i<code.length){
+  const start=i,c=code[i];
+  if(/\s/.test(c)){i++;continue;}
+  if(c==="-"&&code[i+1]==="-"){
+   if(code.slice(i,i+3)==="--!"){while(i<code.length&&code[i]!=="\n")i++;out.push({type:"directive",raw:code.slice(start,i)});continue;}
+   i+=2;
+   if(code[i]==="["){
+    let j=i;while(code[j]==="=")j++;
+    if(code[j]==="["){const close="]"+ "=".repeat(j-i-1)+"]";const end=code.indexOf(close,j+1);i=end<0?code.length:end+close.length;continue;}
+   }
+   while(i<code.length&&code[i]!=="\n")i++;
+   continue;
   }
-  if (!tab) {
-    setStatus("Chrome mungkin memblokir tab baru. Izinkan pop-up untuk situs ini atau buka tautan secara langsung.");
-    return;
+  if(c==="'"||c==='"'){
+   const quote=c;i++;
+   while(i<code.length){if(code[i]==="\\"){i+=2;continue;}if(code[i]===quote){i++;break;}i++;}
+   out.push({type:"string",raw:code.slice(start,i)});continue;
   }
-  // Prevent the destination page from controlling this page.
-  try { tab.opener = null; } catch {}
-  setStatus("Tautan dibuka di tab baru. Setelah selesai, kembali ke Task Helper.");
-}
-
-function openNextTask() {
-  const next = tasks.find(t => !t.done);
-  if (!next) { setStatus("Semua link sudah ditandai selesai."); return; }
-  openTask(next);
-}
-
-function completeTask(id) {
-  const task = tasks.find(t => t.id === id);
-  if (!task) return;
-  task.done = true;
-  save();
-  render();
-  setStatus("Progres dicatat berdasarkan konfirmasi kamu.");
-}
-
-function removeTask(id) {
-  tasks = tasks.filter(t => t.id !== id);
-  save();
-  render();
-  setStatus("Link dihapus.");
-}
-
-function startTimer(seconds = 10) {
-  const endAt = Date.now() + seconds * 1000;
-  try { localStorage.setItem(TIMER_KEY, String(endAt)); }
-  catch { setStatus("Timer tidak dapat disimpan di browser ini."); return; }
-  updateTimer();
-  if (timerInterval) clearInterval(timerInterval);
-  timerInterval = setInterval(updateTimer, 250);
-  setStatus("Pengingat dimulai. Kamu bisa berpindah tab; saat kembali, sisa waktunya diperbarui.");
-}
-
-function updateTimer() {
-  let endAt = 0;
-  try { endAt = Number(localStorage.getItem(TIMER_KEY) || 0); } catch {}
-  const remaining = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
-  if (!endAt) {
-    timerPanel.hidden = true;
-    if (timerInterval) clearInterval(timerInterval);
-    timerInterval = null;
-    return;
+  if(c==="["){
+   let j=i+1;while(code[j]==="=")j++;
+   if(code[j]==="["){const close="]"+ "=".repeat(j-i-1)+"]";const end=code.indexOf(close,j+1);i=end<0?code.length:end+close.length;out.push({type:"longstring",raw:code.slice(start,i)});continue;}
   }
-  timerPanel.hidden = false;
-  timerCount.textContent = remaining + " dtk";
-  if (remaining <= 0) {
-    localStorage.removeItem(TIMER_KEY);
-    timerPanel.hidden = true;
-    if (timerInterval) clearInterval(timerInterval);
-    timerInterval = null;
-    setStatus("Pengingat selesai. Periksa tugas di situs tujuan; timer bukan verifikasi.");
-  }
+  if(/[A-Za-z_]/.test(c)){i++;while(i<code.length&&/[A-Za-z0-9_]/.test(code[i]))i++;out.push({type:"word",raw:code.slice(start,i)});continue;}
+  if(/[0-9]/.test(c)){i++;while(i<code.length&&/[A-Za-z0-9_.]/.test(code[i]))i++;out.push({type:"number",raw:code.slice(start,i)});continue;}
+  const op=["...","..=","//=","<<=",">>=","==","~=","<=",">=","..","//","::","->","+=","-=","*=","/=","%=","^=","&=","|=","<<",">>"];
+  const found=op.find(x=>code.startsWith(x,i));
+  if(found){i+=found.length;out.push({type:"symbol",raw:found});}
+  else{i++;out.push({type:"symbol",raw:c});}
+ }
+ return out;
 }
-
-function cancelTimer() {
-  try { localStorage.removeItem(TIMER_KEY); } catch {}
-  updateTimer();
-  setStatus("Pengingat dibatalkan.");
+function decodeLuaString(raw){
+ const quote=raw[0];let s=raw.slice(1,-1),out="";
+ for(let i=0;i<s.length;i++){
+  if(s[i]!=="\\"){out+=s[i];continue;}
+  i++;if(i>=s.length)break;const c=s[i];
+  const simple={a:"\x07",b:"\b",f:"\f",n:"\n",r:"\r",t:"\t",v:"\x0b","\\":"\\",'"':'"',"'":"'", "\n":""};
+  if(Object.prototype.hasOwnProperty.call(simple,c)){out+=simple[c];continue;}
+  if(c==="z"){while(i+1<s.length&&/\s/.test(s[i+1]))i++;continue;}
+  if(c==="x"&&/^[0-9a-fA-F]{2}$/.test(s.slice(i+1,i+3))){out+=String.fromCharCode(parseInt(s.slice(i+1,i+3),16));i+=2;continue;}
+  if(c==="u"&&s[i+1]==="{"){const end=s.indexOf("}",i+2);if(end!==-1){const cp=parseInt(s.slice(i+2,end),16);if(Number.isFinite(cp))out+=String.fromCodePoint(cp);i=end;continue;}}
+  if(/[0-9]/.test(c)){let digits=c;while(digits.length<3&&/[0-9]/.test(s[i+1]||""))digits+=s[++i];out+=String.fromCharCode(Number(digits)%256);continue;}
+  if(c==="\r"||c==="\n"){if(c==="\r"&&s[i+1]==="\n")i++;out+="\n";continue;}
+  out+=c;
+ }
+ return out;
 }
-
-form.addEventListener("submit", event => {
-  event.preventDefault();
-  const name = nameInput.value.trim();
-  const raw = urlInput.value.trim();
-  if (!name) { setStatus("Isi nama tugas terlebih dahulu."); nameInput.focus(); return; }
-  let parsed;
-  try { parsed = new URL(raw); }
-  catch { setStatus("URL tidak valid. Gunakan alamat lengkap yang diawali https://"); urlInput.focus(); return; }
-  if (!["http:", "https:"].includes(parsed.protocol)) {
-    setStatus("Hanya URL http dan https yang diperbolehkan."); return;
-  }
-  if (tasks.some(t => t.url === parsed.href && !t.done)) {
-    setStatus("Link ini sudah ada dan belum selesai."); return;
-  }
-  tasks.push({ id: makeId(), name, url: parsed.href, done: false });
-  save();
-  form.reset();
-  render();
-  setStatus("Link ditambahkan. Gunakan Buka tugas berikutnya untuk mulai.");
-  nameInput.focus();
+function encodeString(raw){
+ try{
+  const decoded=decodeLuaString(raw);
+  const bytes=new TextEncoder().encode(decoded);
+  return '"'+Array.from(bytes,b=>"\\"+String(b).padStart(3,"0")).join("")+'"';
+ }catch{return raw;}
+}
+function needsSpace(a,b){
+ if(!a||!b)return false;
+ const word=t=>t.type==="word"||t.type==="number";
+ if(word(a)&&word(b))return true;
+ if(a.type==="directive")return true;
+ const joined=a.raw+b.raw;
+ const pairs=["--","..","//","==","~=","<=",">=","::","+=","-=","*=","/=","%=","^=","&=","|=","<<",">>"];
+ return pairs.some(p=>joined.endsWith(p)||joined.includes(p)&&a.raw.length===1&&b.raw.length===1);
+}
+function transform(code){
+ const tokens=lex(code);
+ if(!tokens.length)throw new Error("Source kosong atau hanya berisi komentar.");
+ const cooked=tokens.map(t=>t.type==="string"&&stringsEl.checked?{...t,raw:encodeString(t.raw)}:t);
+ if(!minifyEl.checked)return cooked.map(t=>t.raw).join(" ");
+ let result="";
+ for(let i=0;i<cooked.length;i++){const t=cooked[i],prev=cooked[i-1];if(needsSpace(prev,t))result+=" ";result+=t.raw;}
+ return result;
+}
+function setStatus(msg,kind=""){statusEl.textContent=msg;statusEl.dataset.kind=kind;}
+runBtn.addEventListener("click",()=>{
+ const code=sourceEl.value;
+ if(!code.trim()){setStatus("Masukkan source Luau terlebih dahulu.","error");return;}
+ try{
+  const result=transform(code);
+  outputEl.value=result;hasOutput=true;
+  const before=new TextEncoder().encode(code).length,after=new TextEncoder().encode(result).length;
+  const saved=before?Math.max(0,Math.round((1-after/before)*100)):0;
+  $("#output-stats").textContent=result.length.toLocaleString("id-ID")+" karakter · "+saved+"% lebih ringkas";
+  $("#copy").disabled=false;$("#download").disabled=false;
+  setStatus("Selesai diproses di perangkat ini. Tetap uji script di lingkungan milikmu.","success");
+ }catch(err){setStatus(err.message||"Gagal memproses source.","error");}
 });
-
-clearDone.addEventListener("click", () => {
-  const count = tasks.filter(t => t.done).length;
-  tasks = tasks.filter(t => !t.done);
-  save();
-  render();
-  setStatus(count + " tugas selesai dihapus dari daftar.");
+$("#copy").addEventListener("click",async()=>{
+ if(!hasOutput)return;
+ try{await navigator.clipboard.writeText(outputEl.value);setStatus("Hasil berhasil disalin.","success");}
+ catch{outputEl.focus();outputEl.select();setStatus("Clipboard tidak tersedia. Tekan lama hasil lalu salin.");}
 });
-
-openNextButton.addEventListener("click", openNextTask);
-timerButton.addEventListener("click", () => startTimer(10));
-cancelTimerButton.addEventListener("click", cancelTimer);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) updateTimer(); });
-window.addEventListener("pageshow", updateTimer);
-
-render();
-updateTimer();
+$("#download").addEventListener("click",()=>{
+ if(!hasOutput)return;
+ const blob=new Blob([outputEl.value],{type:"text/plain;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="alx-obfuscated.lua";a.click();URL.revokeObjectURL(url);
+});
+$("#clear").addEventListener("click",()=>{sourceEl.value="";outputEl.value="";hasOutput=false;$("#copy").disabled=true;$("#download").disabled=true;$("#output-stats").textContent="Belum ada hasil";stats();setStatus("Editor dibersihkan.");});
+$("#load-example").addEventListener("click",()=>{sourceEl.value=example;stats();setStatus("Contoh Luau dimuat.");});
+sourceEl.addEventListener("input",stats);
+stats();
