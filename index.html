@@ -4,45 +4,36 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b1020">
-  <title>Task Locker Simulator</title>
+  <title>Task Helper</title>
   <link rel="stylesheet" href="/style.css">
   <script src="/script.js" defer></script>
 </head>
 <body>
   <main class="shell">
     <header class="top">
-      <div class="logo">TL</div>
-      <div>
-        <p class="eyebrow">INTERACTIVE DEMO</p>
-        <h1>Task Locker <span>Simulator</span></h1>
-      </div>
-      <span class="demo">DEMO MODE</span>
+      <div class="logo">TH</div>
+      <div><p class="eyebrow">PENGELOLA TUGAS PRIBADI</p><h1>Task <span>Helper</span></h1></div>
+      <span class="tag">WEB APP</span>
     </header>
-
     <section class="panel">
       <div class="intro">
-        <p class="eyebrow">SIMULASI TUGAS</p>
-        <h2>Selesaikan semua langkah demo</h2>
-        <p class="muted">Ini hanya simulasi lokal. Tidak membuka sponsor, tidak memverifikasi tugas pihak ketiga, dan tidak memberikan akses ke layanan lain.</p>
+        <p class="eyebrow">DAFTAR TUGAS</p>
+        <h2>Atur progresmu dengan rapi</h2>
+        <p class="muted">Tambahkan tugas, catat waktu, lalu tandai selesai setelah kamu benar-benar menyelesaikannya. Data tersimpan di browser perangkat ini.</p>
       </div>
-
-      <div class="progress-row">
-        <span id="progress-label">0 dari 5 selesai</span>
-        <strong id="progress-percent">0%</strong>
-      </div>
-      <div class="progress-track" aria-label="Progress">
-        <div id="progress-fill" class="progress-fill"></div>
-      </div>
-
+      <form id="task-form" class="add-form">
+        <label class="sr-only" for="task-input">Nama tugas baru</label>
+        <input id="task-input" maxlength="90" placeholder="Tulis nama tugas..." autocomplete="off" required>
+        <button type="submit">Tambah</button>
+      </form>
+      <div class="progress-row"><span id="progress-label">0 dari 0 selesai</span><strong id="progress-percent">0%</strong></div>
+      <div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
       <div id="tasks" class="tasks" aria-live="polite"></div>
-
-      <div class="bottom">
-        <p id="status" class="status" role="status">Pilih tugas demo untuk memulai.</p>
-        <button id="reset" class="reset" type="button">Ulangi simulasi</button>
-      </div>
+      <div id="empty" class="empty">Belum ada tugas. Tambahkan tugas pertamamu di atas.</div>
+      <div class="bottom"><p id="status" class="status" role="status">Siap membantu mengatur tugasmu.</p><button id="clear-done" class="reset" type="button">Hapus yang selesai</button></div>
+      <p class="notice">Catatan: Task Helper hanya mengelola daftar dan timer pribadi. Aplikasi ini tidak mengakses, menyelesaikan, atau memverifikasi tugas pada situs lain.</p>
     </section>
-
-    <footer>Task Locker Simulator · Untuk pembelajaran UI saja</footer>
+    <footer>Task Helper · Penyimpanan lokal di browser</footer>
   </main>
 </body>
 </html>
