@@ -1,21 +1,39 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1020">
-<title>Task Helper</title><link rel="stylesheet" href="/style.css"><script src="/script.js" defer></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b1020">
+<title>Task Helper</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/script.js" defer></script>
 </head>
-<body><main class="shell">
-<header class="top"><div class="logo">TH</div><div><p class="eyebrow">PENGELOLA TUGAS PRIBADI</p><h1>Task <span>Helper</span></h1></div><span class="tag">WEB APP</span></header>
+<body>
+<main class="shell">
+<header class="top"><div class="logo">TH</div><div><p class="eyebrow">PENGELOLA TUGAS PRIBADI</p><h1>Task <span>Helper</span></h1></div><span class="tag">ANDROID READY</span></header>
 <section class="panel">
-<div class="intro"><p class="eyebrow">MULAI DARI LINK</p><h2>Masukkan link tugas</h2><p class="muted">Tempel URL halaman tugas atau situs yang ingin kamu buka. Kamu bisa menambahkan beberapa link, membukanya satu per satu, memakai timer, dan mencatat progres.</p></div>
+<div class="intro"><p class="eyebrow">SATU TEMPAT UNTUK LINK KAMU</p><h2>Masukkan link tugas</h2><p class="muted">Simpan link, buka tugas, gunakan pengingat waktu, lalu lanjutkan ke link berikutnya tanpa menyusun ulang daftar.</p></div>
 <form id="task-form" class="add-form">
-<label class="sr-only" for="task-input">Nama tugas</label><input id="task-input" maxlength="90" placeholder="Nama tugas (contoh: Tugas 1)" autocomplete="off" required>
-<label class="sr-only" for="url-input">URL tugas</label><input id="url-input" type="url" placeholder="https://alamat-situs.com" inputmode="url" required>
+<label class="sr-only" for="task-input">Nama tugas</label>
+<input id="task-input" maxlength="90" placeholder="Nama tugas (contoh: Tugas 1)" autocomplete="off" required>
+<label class="sr-only" for="url-input">URL tugas</label>
+<input id="url-input" type="url" placeholder="https://alamat-situs.com" inputmode="url" required>
 <button type="submit">Tambah link</button>
 </form>
-<p class="hint">Tips: masukkan satu link untuk setiap tugas. Link akan dibuka di tab baru agar halaman ini tetap terbuka.</p>
-<div class="progress-row"><span id="progress-label">0 dari 0 selesai</span><strong id="progress-percent">0%</strong></div><div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
-<div id="tasks" class="tasks" aria-live="polite"></div><div id="empty" class="empty">Belum ada link. Tempel link tugas di atas untuk memulai.</div>
+<div class="quick-actions">
+<button id="open-next" type="button" class="primary-action">Buka tugas berikutnya</button>
+<button id="start-global-timer" type="button" class="secondary-action">Timer 10 detik</button>
+</div>
+<div id="timer-panel" class="timer-panel" hidden><span>Pengingat berjalan</span><strong id="timer-count">10 dtk</strong><button id="cancel-timer" type="button">Batal</button></div>
+<p class="hint">Di Chrome Android, izinkan pop-up jika tab baru tidak terbuka. Timer tersimpan sebagai waktu akhir, jadi hitungannya dapat dipulihkan saat kamu kembali ke halaman.</p>
+<div class="progress-row"><span id="progress-label">0 dari 0 selesai</span><strong id="progress-percent">0%</strong></div>
+<div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
+<div id="tasks" class="tasks" aria-live="polite"></div>
+<div id="empty" class="empty">Belum ada link. Tambahkan link pertama di atas.</div>
 <div class="bottom"><p id="status" class="status" role="status">Siap. Tambahkan link tugas pertamamu.</p><button id="clear-done" class="reset" type="button">Hapus yang selesai</button></div>
-<p class="notice">Batasan: browser tidak bisa membaca atau mengonfirmasi status tugas di situs lain secara otomatis. Kamu tetap perlu menyelesaikan tugas sebenarnya dan menandai statusnya sendiri. Aplikasi ini tidak memalsukan verifikasi, melewati CAPTCHA, atau mengakali pengunci akses.</p>
-</section><footer>Task Helper · Link dan progres disimpan lokal di browser</footer></main></body></html>
+<p class="notice">Penting: halaman web ini tidak dapat membaca isi atau status situs Task Locker dari tab lain. Timer hanya pengingat, bukan bukti penyelesaian. Selesaikan instruksi yang sah di situs tujuan dan tandai progres setelah selesai. Aplikasi tidak memalsukan verifikasi atau melewati pengunci akses.</p>
+</section>
+<footer>Task Helper · Data disimpan di browser perangkat ini</footer>
+</main>
+</body>
+</html>
