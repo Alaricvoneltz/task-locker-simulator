@@ -8,6 +8,18 @@
 <section class="playlist" id="playlist"><div class="playlist-head"><div><h2>Giftsplosion</h2><p id="count">12 items · playlist</p></div><button class="btn primary" id="copyPlaylist">Copy playlist data</button></div>
 <input class="search" id="search" placeholder="Cari nama game..." autocomplete="off"><div class="items" id="items"></div>
 <div class="hint">Tombol pada setiap kartu menyalin referensi item tersebut. Data tambahan tersimpan di browser ini.</div></section>
+<section class="generator" id="pastebox">
+<h3>Bacon Paste</h3>
+<p class="muted" style="font-size:12px;margin:0 0 12px">Buat dan bagikan catatan atau potongan kode sebagai tautan. Isi paste disimpan di dalam tautan, bukan di server.</p>
+<input class="search" id="pasteTitle" placeholder="Judul paste..." style="margin:0 0 10px">
+<textarea class="code" id="pasteContent" placeholder="Tulis atau tempel teks di sini..." style="min-height:210px;margin-top:0"></textarea>
+<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+<button class="btn primary" id="makePaste">Create share link</button>
+<button class="btn" id="copyPaste">Copy text</button>
+</div>
+<input class="search" id="pasteLink" readonly placeholder="Tautan paste akan muncul di sini..." style="margin:10px 0 0">
+<div class="hint" id="pasteStatus">Paste hanya ditampilkan sebagai teks. Tidak ada kode yang dijalankan.</div>
+</section>
 <section class="generator"><h3>Lua catalogue data</h3><p class="muted" style="font-size:12px;margin:0">Buat daftar data Lua untuk katalog lokal; bukan pemanggil atau eksekutor script remote.</p><button class="btn" id="generate" style="margin-top:12px">Generate Lua data</button> <button class="btn" id="copyCode" style="margin-top:12px">Copy Lua data</button><textarea class="code" id="output" placeholder="Hasil data Lua akan muncul di sini..." spellcheck="false"></textarea></section>
 <footer>© Alaric Bacon · Bacon Library</footer></main>
 <button class="float" id="floatBtn" aria-label="Buka atau sembunyikan katalog">BACON UI</button><div class="toast" id="toast">Tersalin</div>
@@ -22,5 +34,11 @@ $("items").onclick=e=>{const b=e.target.closest("button[data-url]");if(b)copy(de
 $("search").oninput=render;
 function luaData(){return '-- Bacon Library | giftsplosion\n-- Data katalog saja; tidak menjalankan script remote.\nlocal entries = {\n'+entries.map(x=>'  { name = '+quote(x.name)+', url = '+quote(x.url)+' }').join(',\n')+'\n}\nreturn entries\n'}
 $("copyPlaylist").onclick=()=>copy(luaData());$("generate").onclick=()=>{$("output").value=luaData();toast("Lua data dibuat")};$("copyCode").onclick=()=>{if(!$("output").value)$("output").value=luaData();copy($("output").value)};
+
+// Bacon Paste: shareable text stored in URL fragment (no server-side persistence).
+function readPaste(){if(!location.hash.startsWith("#paste="))return;try{const p=JSON.parse(decodeURIComponent(location.hash.slice(7)));$("pasteTitle").value=p.title||"";$("pasteContent").value=p.content||"";$("pasteStatus").textContent="Paste dibuka dari tautan. Isi ditampilkan sebagai teks saja.";$("pastebox").scrollIntoView({behavior:"smooth",block:"start"})}catch{$("pasteStatus").textContent="Tautan paste tidak valid."}}
+$("makePaste").onclick=()=>{const title=$("pasteTitle").value.trim()||"Untitled paste";const content=$("pasteContent").value;if(!content.trim()){toast("Isi paste masih kosong");return}const link=location.href.split("#")[0]+"#paste="+encodeURIComponent(JSON.stringify({title,content}));$("pasteLink").value=link;$("pasteStatus").textContent="Tautan siap dibagikan. Siapa pun yang memiliki tautan dapat membaca isinya.";copy(link)};
+$("copyPaste").onclick=()=>copy($("pasteContent").value);
+readPaste();
 const float=$("floatBtn");let dragging=false,dx=0,dy=0,moved=false;float.addEventListener("pointerdown",e=>{dragging=true;moved=false;dx=e.clientX-float.offsetLeft;dy=e.clientY-float.offsetTop;float.setPointerCapture(e.pointerId)});float.addEventListener("pointermove",e=>{if(!dragging)return;moved=true;float.style.left=Math.max(0,Math.min(innerWidth-float.offsetWidth,e.clientX-dx))+"px";float.style.top=Math.max(0,Math.min(innerHeight-float.offsetHeight,e.clientY-dy))+"px";float.style.right="auto";float.style.bottom="auto"});float.addEventListener("pointerup",()=>{dragging=false;if(!moved){$("playlist").scrollIntoView({behavior:"smooth",block:"start"})}});render();
 </script></body></html>
