@@ -1,39 +1,32 @@
 <!doctype html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0b1020">
-<title>Task Helper</title>
-<link rel="stylesheet" href="/style.css">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d18">
+<meta name="description" content="ALX Luau Shield — obfuscator Luau sisi browser.">
+<title>ALX Luau Shield</title><link rel="stylesheet" href="/style.css">
 <script src="/script.js" defer></script>
 </head>
 <body>
-<main class="shell">
-<header class="top"><div class="logo">TH</div><div><p class="eyebrow">PENGELOLA TUGAS PRIBADI</p><h1>Task <span>Helper</span></h1></div><span class="tag">ANDROID READY</span></header>
-<section class="panel">
-<div class="intro"><p class="eyebrow">SATU TEMPAT UNTUK LINK KAMU</p><h2>Masukkan link tugas</h2><p class="muted">Simpan link, buka tugas, gunakan pengingat waktu, lalu lanjutkan ke link berikutnya tanpa menyusun ulang daftar.</p></div>
-<form id="task-form" class="add-form">
-<label class="sr-only" for="task-input">Nama tugas</label>
-<input id="task-input" maxlength="90" placeholder="Nama tugas (contoh: Tugas 1)" autocomplete="off" required>
-<label class="sr-only" for="url-input">URL tugas</label>
-<input id="url-input" type="url" placeholder="https://alamat-situs.com" inputmode="url" required>
-<button type="submit">Tambah link</button>
-</form>
-<div class="quick-actions">
-<button id="open-next" type="button" class="primary-action">Buka tugas berikutnya</button>
-<button id="start-global-timer" type="button" class="secondary-action">Timer 10 detik</button>
+<main class="app">
+<header class="topbar"><a class="brand" href="#" aria-label="ALX Luau Shield"><span class="brand-mark">A</span><span>ALX <b>LUAU SHIELD</b><small>CODE PROTECTION WORKSPACE</small></span></a><span class="local-pill"><i></i> LOCAL PROCESSING</span></header>
+<section class="hero"><div class="eyebrow">ROBLOX LUAU TOOLKIT</div><h1>Lindungi kode.<br><span>Kendalikan sumbermu.</span></h1><p>Rapikan dan samarkan source Luau langsung di browser. Kode tidak diunggah ke server.</p></section>
+<section class="workspace">
+<div class="section-head"><div><span class="step">01 / INPUT</span><h2>Source code</h2></div><button id="load-example" class="ghost" type="button">Muat contoh</button></div>
+<textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="-- Tempel kode Luau kamu di sini..."></textarea>
+<div class="editor-foot"><span id="input-stats">0 karakter · 0 baris</span><button id="clear" class="text-button" type="button">Bersihkan</button></div>
+<div class="options">
+<div class="section-head compact"><div><span class="step">02 / SETTINGS</span><h2>Konfigurasi</h2></div><span class="mode-tag">STRONG MODE</span></div>
+<label class="toggle-row"><span><b>Minifikasi</b><small>Hapus komentar biasa dan spasi yang tidak diperlukan.</small></span><input id="minify" type="checkbox" checked><i></i></label>
+<label class="toggle-row"><span><b>Samarkan string</b><small>Ubah string pendek menjadi escape desimal Luau.</small></span><input id="strings" type="checkbox" checked><i></i></label>
+<div class="safe-note"><b>ⓘ Batas aman</b><p>Versi ini tidak mengacak nama variabel atau mengubah alur program. Itu memerlukan parser Luau penuh agar scope, type annotation, dan sintaks khusus Luau tidak rusak.</p></div>
+<button id="run" class="run-button" type="button"><span>♢</span> OBFUSCATE SOURCE</button>
+<div id="status" class="status" role="status">Siap. Masukkan source Luau milikmu.</div>
 </div>
-<div id="timer-panel" class="timer-panel" hidden><span>Pengingat berjalan</span><strong id="timer-count">10 dtk</strong><button id="cancel-timer" type="button">Batal</button></div>
-<p class="hint">Di Chrome Android, izinkan pop-up jika tab baru tidak terbuka. Timer tersimpan sebagai waktu akhir, jadi hitungannya dapat dipulihkan saat kamu kembali ke halaman.</p>
-<div class="progress-row"><span id="progress-label">0 dari 0 selesai</span><strong id="progress-percent">0%</strong></div>
-<div class="progress-track"><div id="progress-fill" class="progress-fill"></div></div>
-<div id="tasks" class="tasks" aria-live="polite"></div>
-<div id="empty" class="empty">Belum ada link. Tambahkan link pertama di atas.</div>
-<div class="bottom"><p id="status" class="status" role="status">Siap. Tambahkan link tugas pertamamu.</p><button id="clear-done" class="reset" type="button">Hapus yang selesai</button></div>
-<p class="notice">Penting: halaman web ini tidak dapat membaca isi atau status situs Task Locker dari tab lain. Timer hanya pengingat, bukan bukti penyelesaian. Selesaikan instruksi yang sah di situs tujuan dan tandai progres setelah selesai. Aplikasi tidak memalsukan verifikasi atau melewati pengunci akses.</p>
+<div class="section-head output-head"><div><span class="step">03 / OUTPUT</span><h2>Hasil obfuscation</h2></div><span id="output-stats" class="stats">Belum ada hasil</span></div>
+<textarea id="output" spellcheck="false" readonly placeholder="Hasil akan muncul di sini..."></textarea>
+<div class="output-actions"><button id="copy" class="copy-button" type="button" disabled>Salin hasil</button><button id="download" class="download-button" type="button" disabled>Unduh .lua</button></div>
 </section>
-<footer>Task Helper · Data disimpan di browser perangkat ini</footer>
+<footer><span>ALX LUAU SHIELD</span><span>Client-side · Tidak ada upload source</span></footer>
 </main>
-</body>
-</html>
+</body></html>
