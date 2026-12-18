@@ -97,12 +97,22 @@ function render() {
 
 function openTask(task) {
   // Called directly from a tap so Chrome can associate the new tab with user action.
-  const tab = window.open(task.url, "_blank", "noopener,noreferrer");
-  if (!tab) {
-    setStatus("Chrome memblokir tab baru. Izinkan pop-up untuk situs ini atau buka link lewat tekan lama.");
+  // Do not pass "noopener" to window.open here: browsers may then return null
+  // even when the new tab was opened successfully.
+  let tab = null;
+  try {
+    tab = window.open(task.url, "_blank");
+  } catch {
+    setStatus("Chrome tidak mengizinkan tab baru. Coba buka tautan secara langsung.");
     return;
   }
-  setStatus("Link dibuka. Setelah selesai, kembali ke tab Task Helper.");
+  if (!tab) {
+    setStatus("Chrome mungkin memblokir tab baru. Izinkan pop-up untuk situs ini atau buka tautan secara langsung.");
+    return;
+  }
+  // Prevent the destination page from controlling this page.
+  try { tab.opener = null; } catch {}
+  setStatus("Tautan dibuka di tab baru. Setelah selesai, kembali ke Task Helper.");
 }
 
 function openNextTask() {
