@@ -1,36 +1,240 @@
-const STORAGE_KEY="task-helper-url-items-v1";
-const form=document.querySelector("#task-form"),nameInput=document.querySelector("#task-input"),urlInput=document.querySelector("#url-input");
-const tasksEl=document.querySelector("#tasks"),emptyEl=document.querySelector("#empty"),progressFill=document.querySelector("#progress-fill"),progressLabel=document.querySelector("#progress-label"),progressPercent=document.querySelector("#progress-percent"),statusEl=document.querySelector("#status"),clearDone=document.querySelector("#clear-done");
-let tasks=loadTasks(),timers=new Map();
-function loadTasks(){try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(v)?v:[]}catch{return []}}
-function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(tasks))}
-function button(label,cls,fn){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",fn);return b}
-function render(){
- tasksEl.replaceChildren();emptyEl.hidden=tasks.length>0;
- tasks.forEach(t=>{
-  const item=document.createElement("article");item.className="task"+(t.done?" done":"");
-  const copy=document.createElement("div");copy.className="task-copy";
-  const title=document.createElement("span");title.className="task-title";title.textContent=t.name;
-  const url=document.createElement("span");url.className="task-url";url.textContent=t.url;
-  const meta=document.createElement("span");meta.className="task-meta";meta.textContent=t.done?"Ditandai selesai":timers.has(t.id)?"Timer berjalan":"Menunggu dikerjakan";
-  copy.append(title,url,meta);
-  const actions=document.createElement("div");actions.className="task-actions";
-  actions.append(button("Buka link","small-btn",()=>openTask(t)));
-  if(!t.done){actions.append(button(timers.has(t.id)?"Timer aktif":"Timer 10 dtk","small-btn",()=>startTimer(t.id)));actions.append(button("Tandai selesai","small-btn complete",()=>complete(t.id)))}
-  else actions.append(button("Hapus","small-btn",()=>remove(t.id)));
-  item.append(copy,actions);tasksEl.append(item);
- });
- const done=tasks.filter(t=>t.done).length,pct=tasks.length?Math.round(done/tasks.length*100):0;
- progressFill.style.width=pct+"%";progressLabel.textContent=done+" dari "+tasks.length+" selesai";progressPercent.textContent=pct+"%";
+const STORAGE_KEY = "task-helper-url-items-v2";
+const form = document.querySelector("#task-form");
+const nameInput = document.querySelector("#task-input");
+const urlInput = document.querySelector("#url-input");
+const tasksEl = document.querySelector("#tasks");
+const emptyEl = document.querySelector("#empty");
+const progressFill = document.querySelector("#progress-fill");
+const progressLabel = document.querySelector("#progress-label");
+const progressPercent = document.querySelector("#progress-percent");
+const statusEl = document.querySelector("#status");
+const clearDone = document.querySelector("#clear-done");
+
+let tasks = loadTasks();
+const timers = new Map();
+
+function loadTasks() {
+  try {
+    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    if (!Array.isArray(value)) return [];
+    return value.filter(item =>
+      item && typeof item.id === "string" &&
+      typeof item.name === "string" &&
+      typeof item.url === "string" &&
+      typeof item.done === "boolean" &&
+      isHttpUrl(item.url)
+    );
+  } catch {
+    return [];
+  }
 }
-function openTask(t){
- const opened=window.open(t.url,"_blank");
- if(opened){try{opened.opener=null}catch{}statusEl.textContent="Link dibuka di tab baru. Selesaikan tugas di situs tersebut, lalu kembali ke sini."}
- else statusEl.textContent="Browser memblokir tab baru. Izinkan pop-up untuk halaman Task Helper, lalu tekan Buka link lagi.";
+
+function isHttpUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:";
+  } catch {
+    return false;
+  }
 }
-function startTimer(id){if(timers.has(id))return;let seconds=10;statusEl.textContent="Timer dimulai: 10 detik.";const timer=setInterval(()=>{seconds--;statusEl.textContent="Timer: "+seconds+" detik.";if(seconds<=0){clearInterval(timer);timers.delete(id);statusEl.textContent="Timer selesai. Pastikan tugas benar-benar selesai sebelum menandainya.";render()}},1000);timers.set(id,timer);render()}
-function complete(id){const t=tasks.find(x=>x.id===id);if(!t)return;t.done=true;if(timers.has(id)){clearInterval(timers.get(id));timers.delete(id)}save();statusEl.textContent="Status dicatat selesai berdasarkan konfirmasi kamu.";render()}
-function remove(id){tasks=tasks.filter(t=>t.id!==id);save();render()}
-form.addEventListener("submit",e=>{e.preventDefault();const name=nameInput.value.trim(),raw=urlInput.value.trim();let parsed;try{parsed=new URL(raw)}catch{statusEl.textContent="URL tidak valid. Masukkan alamat lengkap yang diawali https://";return}if(!["http:","https:"].includes(parsed.protocol)){statusEl.textContent="Hanya link http atau https yang diterima.";return}tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,url:parsed.href,done:false});nameInput.value="";urlInput.value="";save();render();statusEl.textContent="Link ditambahkan. Tekan Buka link untuk membukanya."});
-clearDone.addEventListener("click",()=>{tasks=tasks.filter(t=>!t.done);save();render();statusEl.textContent="Tugas selesai dihapus dari daftar."});
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+    return true;
+  } catch {
+    setStatus("Penyimpanan browser penuh atau dibatasi. Progres mungkin tidak tersimpan.");
+    return false;
+  }
+}
+
+function setStatus(message) {
+  statusEl.textContent = message;
+}
+
+function makeId() {
+  return globalThis.crypto?.randomUUID?.() ||
+    Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+function makeButton(label, className, onClick) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = className;
+  button.textContent = label;
+  button.addEventListener("click", onClick);
+  return button;
+}
+
+function render() {
+  tasksEl.replaceChildren();
+  emptyEl.hidden = tasks.length > 0;
+  clearDone.disabled = !tasks.some(task => task.done);
+
+  for (const task of tasks) {
+    const item = document.createElement("article");
+    item.className = "task" + (task.done ? " done" : "");
+
+    const copy = document.createElement("div");
+    copy.className = "task-copy";
+
+    const title = document.createElement("span");
+    title.className = "task-title";
+    title.textContent = task.name;
+
+    const url = document.createElement("span");
+    url.className = "task-url";
+    url.textContent = task.url;
+
+    const meta = document.createElement("span");
+    meta.className = "task-meta";
+    meta.textContent = task.done
+      ? "Ditandai selesai oleh kamu"
+      : timers.has(task.id) ? "Timer berjalan" : "Belum ditandai selesai";
+
+    copy.append(title, url, meta);
+
+    const actions = document.createElement("div");
+    actions.className = "task-actions";
+    actions.append(makeButton("Buka link", "small-btn", () => openTask(task)));
+
+    if (!task.done) {
+      actions.append(makeButton(
+        timers.has(task.id) ? "Timer aktif" : "Mulai timer 10 dtk",
+        "small-btn",
+        () => startTimer(task.id)
+      ));
+      actions.append(makeButton("Tandai selesai", "small-btn complete", () => completeTask(task.id)));
+    } else {
+      actions.append(makeButton("Hapus", "small-btn", () => removeTask(task.id)));
+    }
+
+    item.append(copy, actions);
+    tasksEl.append(item);
+  }
+
+  const done = tasks.filter(task => task.done).length;
+  const percent = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+  progressFill.style.width = percent + "%";
+  progressLabel.textContent = done + " dari " + tasks.length + " selesai";
+  progressPercent.textContent = percent + "%";
+}
+
+function openTask(task) {
+  // Open the blank tab synchronously during the click, then navigate it.
+  // This is more reliable with mobile popup blockers than opening the URL later.
+  const newTab = window.open("about:blank", "_blank");
+  if (!newTab) {
+    setStatus("Tab baru diblokir browser. Izinkan pop-up untuk situs ini, lalu tekan Buka link lagi.");
+    return;
+  }
+
+  try {
+    newTab.opener = null;
+    newTab.location.replace(task.url);
+    setStatus("Link dibuka di tab baru. Selesaikan tugas di situs tersebut, lalu kembali ke Task Helper.");
+  } catch {
+    newTab.close();
+    setStatus("Browser tidak mengizinkan tab dibuka. Coba izinkan pop-up atau buka link secara manual.");
+  }
+}
+
+function startTimer(id) {
+  if (timers.has(id)) return;
+  let remaining = 10;
+  setStatus("Timer dimulai selama 10 detik. Timer ini hanya pengingat, bukan verifikasi tugas.");
+
+  const interval = window.setInterval(() => {
+    remaining -= 1;
+    if (remaining > 0) {
+      setStatus("Timer pengingat: " + remaining + " detik.");
+      return;
+    }
+    window.clearInterval(interval);
+    timers.delete(id);
+    setStatus("Timer selesai. Pastikan tugas di situs tujuan benar-benar selesai sebelum menandainya.");
+    render();
+  }, 1000);
+
+  timers.set(id, interval);
+  render();
+}
+
+function completeTask(id) {
+  const task = tasks.find(item => item.id === id);
+  if (!task) return;
+  task.done = true;
+  if (timers.has(id)) {
+    window.clearInterval(timers.get(id));
+    timers.delete(id);
+  }
+  save();
+  setStatus("Progres dicatat berdasarkan konfirmasi kamu.");
+  render();
+}
+
+function removeTask(id) {
+  if (timers.has(id)) {
+    window.clearInterval(timers.get(id));
+    timers.delete(id);
+  }
+  tasks = tasks.filter(task => task.id !== id);
+  save();
+  render();
+  setStatus("Link dihapus dari daftar.");
+}
+
+form.addEventListener("submit", event => {
+  event.preventDefault();
+
+  const name = nameInput.value.trim();
+  const rawUrl = urlInput.value.trim();
+
+  if (!name) {
+    setStatus("Isi nama tugas terlebih dahulu.");
+    nameInput.focus();
+    return;
+  }
+
+  let parsed;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    setStatus("URL tidak valid. Masukkan alamat lengkap, misalnya https://example.com");
+    urlInput.focus();
+    return;
+  }
+
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+    setStatus("Hanya alamat http:// atau https:// yang diterima.");
+    urlInput.focus();
+    return;
+  }
+
+  if (tasks.some(task => task.url === parsed.href && !task.done)) {
+    setStatus("Link ini sudah ada di daftar dan belum selesai.");
+    return;
+  }
+
+  tasks.push({ id: makeId(), name, url: parsed.href, done: false });
+  nameInput.value = "";
+  urlInput.value = "";
+  save();
+  render();
+  setStatus("Link berhasil ditambahkan. Tekan Buka link untuk membukanya.");
+  nameInput.focus();
+});
+
+clearDone.addEventListener("click", () => {
+  const before = tasks.length;
+  tasks = tasks.filter(task => !task.done);
+  save();
+  render();
+  setStatus((before - tasks.length) + " tugas selesai dihapus dari daftar.");
+});
+
+window.addEventListener("pagehide", () => {
+  for (const interval of timers.values()) window.clearInterval(interval);
+});
+
 render();
