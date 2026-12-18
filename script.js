@@ -23,7 +23,11 @@ function render(){
  const done=tasks.filter(t=>t.done).length,pct=tasks.length?Math.round(done/tasks.length*100):0;
  progressFill.style.width=pct+"%";progressLabel.textContent=done+" dari "+tasks.length+" selesai";progressPercent.textContent=pct+"%";
 }
-function openTask(t){const opened=window.open(t.url,"_blank","noopener,noreferrer");statusEl.textContent=opened?"Link dibuka di tab baru. Selesaikan tugas di situs tersebut.":"Tab baru mungkin diblokir. Izinkan pop-up untuk situs ini, lalu coba lagi."}
+function openTask(t){
+ const opened=window.open(t.url,"_blank");
+ if(opened){try{opened.opener=null}catch{}statusEl.textContent="Link dibuka di tab baru. Selesaikan tugas di situs tersebut, lalu kembali ke sini."}
+ else statusEl.textContent="Browser memblokir tab baru. Izinkan pop-up untuk halaman Task Helper, lalu tekan Buka link lagi.";
+}
 function startTimer(id){if(timers.has(id))return;let seconds=10;statusEl.textContent="Timer dimulai: 10 detik.";const timer=setInterval(()=>{seconds--;statusEl.textContent="Timer: "+seconds+" detik.";if(seconds<=0){clearInterval(timer);timers.delete(id);statusEl.textContent="Timer selesai. Pastikan tugas benar-benar selesai sebelum menandainya.";render()}},1000);timers.set(id,timer);render()}
 function complete(id){const t=tasks.find(x=>x.id===id);if(!t)return;t.done=true;if(timers.has(id)){clearInterval(timers.get(id));timers.delete(id)}save();statusEl.textContent="Status dicatat selesai berdasarkan konfirmasi kamu.";render()}
 function remove(id){tasks=tasks.filter(t=>t.id!==id);save();render()}
