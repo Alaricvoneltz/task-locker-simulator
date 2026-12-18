@@ -1,47 +1,32 @@
-const STORAGE_KEY = "task-helper-items-v1";
-const form = document.querySelector("#task-form");
-const input = document.querySelector("#task-input");
-const tasksEl = document.querySelector("#tasks");
-const emptyEl = document.querySelector("#empty");
-const progressFill = document.querySelector("#progress-fill");
-const progressLabel = document.querySelector("#progress-label");
-const progressPercent = document.querySelector("#progress-percent");
-const statusEl = document.querySelector("#status");
-const clearDone = document.querySelector("#clear-done");
-let tasks = loadTasks();
-let activeTimers = new Map();
-
-function loadTasks(){try{const value=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(value)?value:[]}catch{return []}}
+const STORAGE_KEY="task-helper-url-items-v1";
+const form=document.querySelector("#task-form"),nameInput=document.querySelector("#task-input"),urlInput=document.querySelector("#url-input");
+const tasksEl=document.querySelector("#tasks"),emptyEl=document.querySelector("#empty"),progressFill=document.querySelector("#progress-fill"),progressLabel=document.querySelector("#progress-label"),progressPercent=document.querySelector("#progress-percent"),statusEl=document.querySelector("#status"),clearDone=document.querySelector("#clear-done");
+let tasks=loadTasks(),timers=new Map();
+function loadTasks(){try{const v=JSON.parse(localStorage.getItem(STORAGE_KEY)||"[]");return Array.isArray(v)?v:[]}catch{return []}}
 function save(){localStorage.setItem(STORAGE_KEY,JSON.stringify(tasks))}
-function makeButton(label,className,handler){const button=document.createElement("button");button.type="button";button.className=className;button.textContent=label;button.addEventListener("click",handler);return button}
+function button(label,cls,fn){const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=label;b.addEventListener("click",fn);return b}
 function render(){
-  tasksEl.replaceChildren();
-  emptyEl.hidden=tasks.length>0;
-  tasks.forEach(task=>{
-    const item=document.createElement("article");item.className="task"+(task.done?" done":"");
-    const copy=document.createElement("div");copy.className="task-copy";
-    const title=document.createElement("span");title.className="task-title";title.textContent=task.title;
-    const meta=document.createElement("span");meta.className="task-meta";meta.textContent=task.done?"Ditandai selesai":activeTimers.has(task.id)?"Timer sedang berjalan":"Belum selesai";
-    copy.append(title,meta);
-    const actions=document.createElement("div");actions.className="task-actions";
-    if(!task.done){
-      actions.append(makeButton(activeTimers.has(task.id)?"Timer aktif":"Timer 10 dtk","small-btn",()=>startTimer(task.id)));
-      actions.append(makeButton("Tandai selesai","small-btn complete",()=>completeTask(task.id)));
-    }else actions.append(makeButton("Hapus","small-btn",()=>removeTask(task.id)));
-    item.append(copy,actions);tasksEl.append(item);
-  });
-  const done=tasks.filter(t=>t.done).length;
-  const percent=tasks.length?Math.round(done/tasks.length*100):0;
-  progressFill.style.width=percent+"%";progressLabel.textContent=done+" dari "+tasks.length+" selesai";progressPercent.textContent=percent+"%";
+ tasksEl.replaceChildren();emptyEl.hidden=tasks.length>0;
+ tasks.forEach(t=>{
+  const item=document.createElement("article");item.className="task"+(t.done?" done":"");
+  const copy=document.createElement("div");copy.className="task-copy";
+  const title=document.createElement("span");title.className="task-title";title.textContent=t.name;
+  const url=document.createElement("span");url.className="task-url";url.textContent=t.url;
+  const meta=document.createElement("span");meta.className="task-meta";meta.textContent=t.done?"Ditandai selesai":timers.has(t.id)?"Timer berjalan":"Menunggu dikerjakan";
+  copy.append(title,url,meta);
+  const actions=document.createElement("div");actions.className="task-actions";
+  actions.append(button("Buka link","small-btn",()=>openTask(t)));
+  if(!t.done){actions.append(button(timers.has(t.id)?"Timer aktif":"Timer 10 dtk","small-btn",()=>startTimer(t.id)));actions.append(button("Tandai selesai","small-btn complete",()=>complete(t.id)))}
+  else actions.append(button("Hapus","small-btn",()=>remove(t.id)));
+  item.append(copy,actions);tasksEl.append(item);
+ });
+ const done=tasks.filter(t=>t.done).length,pct=tasks.length?Math.round(done/tasks.length*100):0;
+ progressFill.style.width=pct+"%";progressLabel.textContent=done+" dari "+tasks.length+" selesai";progressPercent.textContent=pct+"%";
 }
-function startTimer(id){
-  if(activeTimers.has(id))return;
-  let remaining=10;statusEl.textContent="Timer dimulai: 10 detik.";
-  const timer=setInterval(()=>{remaining--;statusEl.textContent="Timer: "+remaining+" detik.";if(remaining<=0){clearInterval(timer);activeTimers.delete(id);statusEl.textContent="Timer selesai. Periksa tugasmu, lalu tandai selesai jika memang sudah.";render()}},1000);
-  activeTimers.set(id,timer);render();
-}
-function completeTask(id){const task=tasks.find(t=>t.id===id);if(!task)return;task.done=true;if(activeTimers.has(id)){clearInterval(activeTimers.get(id));activeTimers.delete(id)}save();statusEl.textContent="Status tugas diperbarui.";render()}
-function removeTask(id){tasks=tasks.filter(t=>t.id!==id);save();render()}
-form.addEventListener("submit",event=>{event.preventDefault();const title=input.value.trim();if(!title)return;tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),title,done:false});input.value="";save();render();statusEl.textContent="Tugas berhasil ditambahkan."});
-clearDone.addEventListener("click",()=>{tasks=tasks.filter(t=>!t.done);save();render();statusEl.textContent="Tugas yang selesai sudah dihapus."});
+function openTask(t){const opened=window.open(t.url,"_blank","noopener,noreferrer");statusEl.textContent=opened?"Link dibuka di tab baru. Selesaikan tugas di situs tersebut.":"Tab baru mungkin diblokir. Izinkan pop-up untuk situs ini, lalu coba lagi."}
+function startTimer(id){if(timers.has(id))return;let seconds=10;statusEl.textContent="Timer dimulai: 10 detik.";const timer=setInterval(()=>{seconds--;statusEl.textContent="Timer: "+seconds+" detik.";if(seconds<=0){clearInterval(timer);timers.delete(id);statusEl.textContent="Timer selesai. Pastikan tugas benar-benar selesai sebelum menandainya.";render()}},1000);timers.set(id,timer);render()}
+function complete(id){const t=tasks.find(x=>x.id===id);if(!t)return;t.done=true;if(timers.has(id)){clearInterval(timers.get(id));timers.delete(id)}save();statusEl.textContent="Status dicatat selesai berdasarkan konfirmasi kamu.";render()}
+function remove(id){tasks=tasks.filter(t=>t.id!==id);save();render()}
+form.addEventListener("submit",e=>{e.preventDefault();const name=nameInput.value.trim(),raw=urlInput.value.trim();let parsed;try{parsed=new URL(raw)}catch{statusEl.textContent="URL tidak valid. Masukkan alamat lengkap yang diawali https://";return}if(!["http:","https:"].includes(parsed.protocol)){statusEl.textContent="Hanya link http atau https yang diterima.";return}tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name,url:parsed.href,done:false});nameInput.value="";urlInput.value="";save();render();statusEl.textContent="Link ditambahkan. Tekan Buka link untuk membukanya."});
+clearDone.addEventListener("click",()=>{tasks=tasks.filter(t=>!t.done);save();render();statusEl.textContent="Tugas selesai dihapus dari daftar."});
 render();
