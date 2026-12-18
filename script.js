@@ -15,7 +15,8 @@ const timers = new Map();
 
 function loadTasks() {
   try {
-    const value = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+    const saved = localStorage.getItem(STORAGE_KEY) ?? localStorage.getItem("task-helper-url-items-v1") ?? "[]";
+    const value = JSON.parse(saved);
     if (!Array.isArray(value)) return [];
     return value.filter(item =>
       item && typeof item.id === "string" &&
