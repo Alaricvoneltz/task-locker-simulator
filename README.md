@@ -3,33 +3,23 @@
 Dashboard web untuk mengelola blacklist grup dan target notifikasi UGC bot WhatsApp.
 
 ## Fitur
-- Login menggunakan Google OAuth dengan email yang diizinkan.
+- Login menggunakan password dashboard.
 - Melihat grup WhatsApp yang sudah disinkronkan bot.
 - Menambah/menghapus blacklist grup.
 - Menambah/menghapus target notifikasi UGC.
 - Mengaktifkan/menonaktifkan UGC watcher.
 - Perintah manual WhatsApp tetap tersedia.
 
-## Domain dan Google OAuth
+## Login dan Environment Variables
 
-Domain dashboard: https://alaricbacon.vercel.app/
+Atur pada Vercel Project Settings → Environment Variables:
 
-Di Google Auth Platform, buat OAuth Client ID dengan tipe **Web application** dan isi Authorized redirect URI persis:
-
-`https://alaricbacon.vercel.app/api/auth/callback`
-
-## Environment Variables di Vercel
-
-Atur pada Project Settings → Environment Variables:
-
-- `GOOGLE_CLIENT_ID`: OAuth Client ID dari Google Cloud.
-- `GOOGLE_CLIENT_SECRET`: OAuth Client Secret dari Google Cloud.
-- `GOOGLE_ALLOWED_EMAIL`: alamat Google yang diizinkan masuk.
+- `DASHBOARD_PASSWORD`: password untuk login dashboard.
 - `DASHBOARD_SESSION_SECRET`: secret acak panjang (minimal 32 karakter), khusus untuk menandatangani sesi.
 - `UPSTASH_REDIS_REST_URL`: URL Upstash Redis yang sama dengan bot.
 - `UPSTASH_REDIS_REST_TOKEN`: token Upstash Redis yang sama dengan bot.
 
-Jangan menaruh nilai rahasia di `index.html`, commit GitHub, atau membagikannya di chat. Jangan gunakan `DASHBOARD_PASSWORD`; login dashboard memakai Google OAuth.
+Google OAuth tidak lagi diperlukan untuk login dashboard. Jangan menaruh password, session secret, atau token Redis di `index.html`, commit GitHub, atau membagikannya di chat.
 
 Setelah mengatur environment variables, lakukan redeploy Vercel.
 
