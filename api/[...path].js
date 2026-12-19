@@ -3,7 +3,7 @@ const crypto = require('crypto');
 const COOKIE = 'alaric_dash';
 const STATE_COOKIE = 'alaric_oauth_state';
 const TTL = 7 * 24 * 60 * 60;
-const REDIRECT_URI = 'https://task-locker-simulator.vercel.app/api/auth/callback';
+const REDIRECT_URI = 'https://alaricbacon.vercel.app/api/auth/callback';
 
 function cookies(req) {
   return Object.fromEntries((req.headers.cookie || '').split(';').map(x => x.trim()).filter(Boolean).map(x => {
@@ -61,7 +61,7 @@ module.exports=async(req,res)=>{
       return redirect(res,'https://accounts.google.com/o/oauth2/v2/auth?'+params.toString(),{'Set-Cookie':STATE_COOKIE+'='+state+'; HttpOnly; Secure; SameSite=Lax; Path=/api/auth; Max-Age=600'});
     }
     if(route==='auth/callback'&&req.method==='GET'){
-      const u=new URL(req.url,'https://task-locker-simulator.vercel.app'),code=u.searchParams.get('code'),state=u.searchParams.get('state');
+      const u=new URL(req.url,'https://alaricbacon.vercel.app'),code=u.searchParams.get('code'),state=u.searchParams.get('state');
       const stored=cookies(req)[STATE_COOKIE];
       if(!code||!state||!stored||!safeEqual(state,stored))return redirect(res,'/?auth_error=invalid_state',{'Set-Cookie':STATE_COOKIE+'=; HttpOnly; Secure; SameSite=Lax; Path=/api/auth; Max-Age=0'});
       const tokenRes=await fetch('https://oauth2.googleapis.com/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({code,client_id:process.env.GOOGLE_CLIENT_ID,client_secret:process.env.GOOGLE_CLIENT_SECRET,redirect_uri:REDIRECT_URI,grant_type:'authorization_code'})});
