@@ -1,2 +1,1 @@
-const handler = require('../lib/dashboard-api');
-module.exports = (req, res) => handler(req, res, 'logout');
+module.exports=async(req,res)=>{res.setHeader("Cache-Control","no-store");res.setHeader("Set-Cookie","alaric_panel_session=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0");return res.status(200).json({ok:true})};
