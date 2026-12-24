@@ -1,6 +1,7 @@
 const crypto=require("crypto");
 const ID="[A-Za-z0-9._-]+",COOKIE="alaric_panel_session";
 const routes=[
+["POST",/^\/v1\/obfuscate$/],
 ["GET",/^\/v1\/me$/],["GET",/^\/v1\/automation$/],["GET",/^\/v1\/projects$/],["POST",/^\/v1\/projects$/],
 ["POST",new RegExp("^\\/v1\\/projects\\/"+ID+"\\/games$")],
 ["GET",new RegExp("^\\/v1\\/games\\/"+ID+"$")],["PUT",new RegExp("^\\/v1\\/games\\/"+ID+"$")],
