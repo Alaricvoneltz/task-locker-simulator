@@ -1,13 +1,15 @@
 # Alaric FlowAuth Panel
 
-Dashboard mobile-friendly untuk FlowAuth API v1 melalui proxy server-side Vercel.
+Dashboard multi-halaman untuk FlowAuth API v1.
 
-## Deploy
-Import repository ini ke Vercel, lalu tambahkan:
-- `FLOWAUTH_API_BASE` = `https://flowauth.net`
-- `FLOWAUTH_API_TOKEN` = API token FlowAuth (rahasia)
-- `PANEL_PASSWORD` = password panel yang kuat
+## Environment Variables Vercel
+- `FLOWAUTH_API_BASE`: base URL API FlowAuth (default pada proxy: `https://flowauth.net`; pastikan cocok dengan URL dari dokumentasi akun).
+- `FLOWAUTH_API_TOKEN`: backend API key FlowAuth. Rahasiakan.
+- `PANEL_PASSWORD`: password login panel; dipakai untuk menandatangani sesi cookie.
 
-Redeploy setelah mengatur environment variables. Jangan masukkan token ke HTML atau GitHub.
+Login menggunakan cookie HttpOnly, Secure, SameSite=Strict selama 7 hari. Password tidak disimpan di browser dan tidak perlu dimasukkan ulang saat refresh selama cookie masih berlaku.
 
-Dashboard mencakup profil, automation, projects, upload/detail/update script, keys, durasi, reset HWID, import keys, checkpoints, dan logs. Payload selain upload script dapat disesuaikan dengan skema API FlowAuth yang ditampilkan di akunmu.
+## Catatan API
+Panel otomatis memuat `/v1/me`, `/v1/automation`, dan `/v1/projects` setelah login. Endpoint yang tersedia untuk scripts hanya upload berdasarkan project serta detail/update berdasarkan script ID; dokumentasi endpoint yang diberikan belum mencantumkan daftar scripts. Karena itu panel tidak berpura-pura menampilkan daftar script yang belum didukung API.
+
+Payload untuk create key, duration, import, dan checkpoint perlu mengikuti skema resmi FlowAuth pada akunmu. Panel menampilkan respons API untuk membantu diagnosis.
